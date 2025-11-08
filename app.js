@@ -20,7 +20,7 @@ import {
     limitToLast
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-// COLE SEU firebaseConfig AQUI
+// firebaseConfig
 const firebaseConfig = {
   apiKey: "AIzaSyB8JAdqtTuey27p0Objsmu-RxCogiSccJI",
   authDomain: "iot-monitor-ppgt.firebaseapp.com",
