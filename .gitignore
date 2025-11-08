@@ -1,0 +1,13 @@
+# Ambiente virtual
+venv/
+.env/
+
+# Chaves e credenciais
+serviceAccountKey.json
+*.pem
+*.key
+
+# Arquivos do sistema
+__pycache__/
+*.pyc
+.DS_Store

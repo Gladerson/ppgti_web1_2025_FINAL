@@ -6,23 +6,20 @@ import time
 import json
 
 # --- CONFIGURAÇÃO ---
-# 1. Obtenha seu "serviceAccountKey.json" no Firebase
+# 1. Obter "serviceAccountKey.json" no Firebase
 #    (Configurações do Projeto > Contas de Serviço > Gerar nova chave privada)
-#    Coloque o arquivo na mesma pasta que este script.
 cred = credentials.Certificate("serviceAccountKey.json")
 
-# 2. Obtenha a URL do seu Realtime Database
-#    (Realtime Database > Dados > Copie a URL (ex: https://meu-projeto-default-rtdb.firebaseio.com/))
+# 2. Obter a URL do seu Realtime Database
+#    (Realtime Database > Dados > URL (ex: https://meu-projeto-default-rtdb.firebaseio.com/))
 FIREBASE_DB_URL = 'https://iot-monitor-ppgt-default-rtdb.firebaseio.com/'
 
-# 3. Configure seu Broker MQTT. 
-#    Use um broker público como 'test.mosquitto.org' para testes,
-#    ou use o seu próprio (ex: HiveMQ, Mosquitto local)
+# 3. Configurar seu Broker MQTT. 
 MQTT_BROKER = 'test.mosquitto.org'
 MQTT_PORT = 1883
 
 # Tópico MQTT "coringa" para escutar. 
-# Vamos escutar tudo que começar com "iot/"
+# Escutar tudo que começar com "iot/"
 MQTT_TOPIC = "iot/#"
 # --- FIM DA CONFIGURAÇÃO ---
 
