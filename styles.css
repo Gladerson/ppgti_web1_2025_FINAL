@@ -1,0 +1,23 @@
+/* Estilo para manter o layout limpo */
+body {
+    background-color: #f0f2f5;
+}
+
+/* Deixa os cards com uma aparência mais "clicável" */
+.card-device:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: all 0.2s ease-in-out;
+}
+
+/* Estilo para o feedback de autenticação */
+#auth-feedback .alert-danger {
+    color: #721c24;
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+}
+#auth-feedback .alert-success {
+    color: #155724;
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
