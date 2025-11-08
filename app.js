@@ -367,6 +367,7 @@ function openDeviceModal(deviceId) {
 
     // Carrega os dados (primeira página)
     dataTableBody.innerHTML = "";
+    dataPageSize = 10; // Reseta para 10 itens
     lastTimestampLoaded = null; // Reseta a paginação
     loadMonitoringData(deviceId);
     
@@ -379,47 +380,46 @@ async function loadMonitoringData(deviceId) {
     
     // Define a referência para os dados deste dispositivo
     const dataRef = ref(db, `data/${currentUserId}/${deviceId}`);
-    
-    // Cria a consulta
-    let dataQuery;
-    if (lastTimestampLoaded === null) {
-        // Primeira página: busca os X mais recentes
-        dataQuery = query(dataRef, orderByChild("timestamp"), limitToLast(dataPageSize));
-    } else {
-        // Próxima página: busca X itens antes do último carregado
-        dataQuery = query(dataRef, orderByChild("timestamp"), limitToLast(dataPageSize));
-        // NOTA: O Realtime Database não tem uma paginação fácil "para trás".
-        // Esta implementação é uma simplificação que recarrega os dados.
-        // Por simplicidade, vamos apenas adicionar mais, o que não é o ideal para "ver mais antigos".
-        
-        // Vamos simplificar para o requisito: apenas carregar os 10 mais recentes.
-        dataQuery = query(dataRef, orderByChild("timestamp"), limitToLast(dataPageSize));
-    }
 
     try {
-        const snapshot = await get(dataQuery);
+        // Busca todos os dados (ou use onValue para tempo real)
+        const snapshot = await get(dataRef);
         const data = snapshot.val();
         
         if (!data) {
             dataTableBody.innerHTML = "<tr><td colspan='3' class='text-muted text-center'>Nenhum dado recebido ainda.</td></tr>";
+            loadingData.style.display = "none";
             return;
         }
 
-        const sortedData = Object.values(data).sort((a, b) => b.timestamp - a.timestamp); // Mais novo primeiro
+        // Converte o objeto em array e ordena por timestamp (mais novo primeiro)
+        const dataArray = Object.entries(data).map(([key, value]) => ({
+            id: key,
+            ...value
+        }));
         
-        // Atualiza o último timestamp (o mais antigo desta página)
-        lastTimestampLoaded = sortedData[sortedData.length - 1].timestamp;
+        const sortedData = dataArray.sort((a, b) => b.timestamp - a.timestamp);
+        
+        // Limita aos N mais recentes
+        const displayData = sortedData.slice(0, dataPageSize);
+        
+        // Atualiza o último timestamp
+        if (displayData.length > 0) {
+            lastTimestampLoaded = displayData[displayData.length - 1].timestamp;
+        }
 
+        // Limpa a tabela antes de renderizar
+        dataTableBody.innerHTML = "";
+        
         // Renderiza a tabela
-        // dataTableBody.innerHTML = ""; // Descomente se quiser substituir em vez de adicionar
-        sortedData.forEach(entry => {
+        displayData.forEach(entry => {
             // Busca o nome da entidade
             const entityName = currentDeviceList[deviceId]?.entities?.[entry.entityId]?.name || entry.entityId;
             const entityUnit = currentDeviceList[deviceId]?.entities?.[entry.entityId]?.unit || "";
             
             dataTableBody.innerHTML += `
                 <tr>
-                    <td>${new Date(entry.timestamp).toLocaleString()}</td>
+                    <td>${new Date(entry.timestamp).toLocaleString('pt-BR')}</td>
                     <td>${entityName}</td>
                     <td>${entry.value} ${entityUnit}</td>
                 </tr>
@@ -428,6 +428,7 @@ async function loadMonitoringData(deviceId) {
         
     } catch (err) {
         console.error("Erro ao carregar dados:", err);
+        dataTableBody.innerHTML = "<tr><td colspan='3' class='text-danger text-center'>Erro ao carregar dados. Veja o console.</td></tr>";
     } finally {
         loadingData.style.display = "none";
     }
@@ -435,12 +436,43 @@ async function loadMonitoringData(deviceId) {
 
 // Botão "Ver Mais" (simplificado)
 document.getElementById("btn-ver-mais").addEventListener("click", () => {
-    // Esta é uma simplificação. A paginação real "para trás" no Firebase RTDB
-    // exigiria "endBefore()" que não é tão simples.
-    // Para o escopo da atividade, vamos apenas carregar mais 10.
+    // Aumenta o tamanho da página e recarrega
     dataPageSize += 10;
-    dataTableBody.innerHTML = ""; // Limpa para recarregar
     loadMonitoringData(currentOpenDeviceId);
+});
+
+// Botão "Zerar Leituras"
+document.getElementById("btn-zerar-leituras").addEventListener("click", async () => {
+    if (!currentOpenDeviceId) return;
+    
+    const device = currentDeviceList[currentOpenDeviceId];
+    const confirmMsg = `Tem certeza que deseja ZERAR todas as leituras do dispositivo "${device.name}"?\n\nEsta ação não pode ser desfeita!`;
+    
+    if (confirm(confirmMsg)) {
+        try {
+            // Mostra loading
+            loadingData.style.display = "block";
+            dataTableBody.innerHTML = "<tr><td colspan='3' class='text-muted text-center'>Removendo dados...</td></tr>";
+            
+            // Remove todos os dados deste dispositivo
+            const dataRef = ref(db, `data/${currentUserId}/${currentOpenDeviceId}`);
+            await remove(dataRef);
+            
+            // Atualiza a interface
+            dataTableBody.innerHTML = "<tr><td colspan='3' class='text-success text-center'>Leituras zeradas com sucesso!</td></tr>";
+            
+            // Após 2 segundos, mostra a mensagem padrão
+            setTimeout(() => {
+                dataTableBody.innerHTML = "<tr><td colspan='3' class='text-muted text-center'>Nenhum dado recebido ainda.</td></tr>";
+                loadingData.style.display = "none";
+            }, 2000);
+            
+        } catch (err) {
+            console.error("Erro ao zerar leituras:", err);
+            dataTableBody.innerHTML = "<tr><td colspan='3' class='text-danger text-center'>Erro ao zerar leituras. Tente novamente.</td></tr>";
+            loadingData.style.display = "none";
+        }
+    }
 });
 
 
